@@ -1,14 +1,6 @@
 package ie.tcd.cs7is3.model;
 
-/**
- * Represents an individual document (abstract) from the Cranfield collection.
- * The Cranfield collection includes:
- * - .I: Document ID
- * - .T: Title of the document
- * - .A: Author(s)
- * - .B: Bibliographic information
- * - .W: Words / Abstract / Main body
- */
+// Document Model from the Cranfield collection: ID (.I), Title (.T), Author (.A), Bibliography (.B), Words/abstract (.W)
 public class CranfieldDocument {
     private String id;
     private String title;

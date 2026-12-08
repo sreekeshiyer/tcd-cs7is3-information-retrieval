@@ -4,28 +4,14 @@ import ie.tcd.cs7is3.model.CranfieldDocument;
 import ie.tcd.cs7is3.model.CranfieldQuery;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Parser for Cranfield Collection files:
- * - cran.all.1400: ~1400 scientific abstracts with tags .I, .T, .A, .B, .W
- * - cran.qry: ~225 information queries with tags .I, .W
- * - cranqrel: Relevance judgements mapping queries to documents
- */
+// Read and parse Cranfield Collection files cran.all
 public class CranfieldParser {
 
-    /**
-     * Parses the Cranfield document collection (cran.all.1400).
-     *
-     * @param filePath Path to cran.all.1400
-     * @return List of parsed CranfieldDocument objects
-     * @throws IOException If file reading fails
-     */
     public static List<CranfieldDocument> parseDocuments(String filePath) throws IOException {
         List<CranfieldDocument> documents = new ArrayList<>();
 
@@ -100,13 +86,8 @@ public class CranfieldParser {
         }
     }
 
-    /**
-     * Parses the Cranfield query collection (cran.qry).
-     *
-     * @param filePath Path to cran.qry
-     * @return List of parsed CranfieldQuery objects
-     * @throws IOException If file reading fails
-     */
+    //Parses the Cranfield queries (cran.qry).
+     
     public static List<CranfieldQuery> parseQueries(String filePath) throws IOException {
         List<CranfieldQuery> queries = new ArrayList<>();
 
@@ -149,69 +130,5 @@ public class CranfieldParser {
         }
 
         return queries;
-    }
-
-    /**
-     * Converts raw Cranfield relevance judgements (cranqrel) into official TREC qrels format.
-     * Raw cranqrel typically has lines:
-     *   <query_id> <doc_id> <relevance_grade> (or <query_id> 0 <doc_id> <relevance_grade>)
-     * In Cranfield:
-     *   Relevance scores range from 1 (most relevant) to 4 (minimum relevance), or -1 (not relevant).
-     * trec_eval standard qrels format:
-     *   <query_id> 0 <doc_id> <relevance>
-     * Where relevance > 0 indicates relevant.
-     *
-     * @param inputQrelsPath Input path to raw cranqrel
-     * @param outputTrecQrelsPath Output path for trec_eval compatible qrels file
-     * @param binaryRelevance If true, maps any positive grade to 1, <=0 to 0. If false, preserves grade.
-     * @return Number of relevance records converted
-     * @throws IOException If I/O fails
-     */
-    public static int convertQrelsToTrec(String inputQrelsPath, String outputTrecQrelsPath, boolean binaryRelevance) throws IOException {
-        int count = 0;
-        try (BufferedReader reader = new BufferedReader(new FileReader(inputQrelsPath));
-             BufferedWriter writer = new BufferedWriter(new FileWriter(outputTrecQrelsPath))) {
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
-
-                String[] parts = line.split("\\s+");
-                String qid;
-                String docId;
-                int rel;
-
-                if (parts.length >= 4) {
-                    // Format: qid iter docId rel
-                    qid = parts[0].replaceFirst("^0+(?!$)", "");
-                    docId = parts[2].replaceFirst("^0+(?!$)", "");
-                    rel = Integer.parseInt(parts[3]);
-                } else if (parts.length == 3) {
-                    // Format: qid docId rel
-                    qid = parts[0].replaceFirst("^0+(?!$)", "");
-                    docId = parts[1].replaceFirst("^0+(?!$)", "");
-                    rel = Integer.parseInt(parts[2]);
-                } else {
-                    continue;
-                }
-
-                // In Cranfield: -1 means irrelevant. Positive numbers (1, 2, 3, 4) mean relevant.
-                int trecRel;
-                if (rel <= 0) {
-                    trecRel = 0;
-                } else if (binaryRelevance) {
-                    trecRel = 1;
-                } else {
-                    // Graded relevance: 5 - rel inverts so that 1 (best) -> 4, 4 (marginal) -> 1
-                    trecRel = (rel >= 1 && rel <= 4) ? (5 - rel) : 1;
-                }
-
-                // Output standard 4-column TREC format: <qid> 0 <doc_id> <relevance>
-                writer.write(String.format("%s 0 %s %d\n", qid, docId, trecRel));
-                count++;
-            }
-        }
-        return count;
     }
 }

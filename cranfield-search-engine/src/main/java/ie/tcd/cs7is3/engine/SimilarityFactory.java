@@ -1,20 +1,10 @@
 package ie.tcd.cs7is3.engine;
 
 import org.apache.lucene.search.similarities.BM25Similarity;
-import org.apache.lucene.search.similarities.BooleanSimilarity;
 import org.apache.lucene.search.similarities.ClassicSimilarity;
-import org.apache.lucene.search.similarities.LMDirichletSimilarity;
-import org.apache.lucene.search.similarities.LMJelinekMercerSimilarity;
 import org.apache.lucene.search.similarities.Similarity;
 
-/**
- * Factory for creating different Lucene scoring approaches (Similarities).
- * 
- * Includes:
- * 1. BM25Similarity: Modern probabilistic ranking function (Best Match 25).
- * 2. ClassicSimilarity: Traditional Vector Space Model (TF-IDF with cosine normalization).
- * 3. BooleanSimilarity: Binary relevance matching (no term frequency or document length weighting).
- */
+// Similarity parent class
 public class SimilarityFactory {
 
     public enum SimilarityType {
@@ -40,9 +30,6 @@ public class SimilarityFactory {
             case CLASSIC_VSM:
                 // Classic Vector Space Model / TF-IDF
                 return new ClassicSimilarity();
-            case BOOLEAN:
-                // Unweighted boolean similarity
-                return new BooleanSimilarity();
             default:
                 throw new IllegalArgumentException("Unsupported similarity type: " + type);
         }
@@ -62,9 +49,7 @@ public class SimilarityFactory {
             return createSimilarity(SimilarityType.BM25);
         } else if (lower.contains("vsm") || lower.contains("classic") || lower.contains("tfidf")) {
             return createSimilarity(SimilarityType.CLASSIC_VSM);
-        } else if (lower.contains("boolean")) {
-            return createSimilarity(SimilarityType.BOOLEAN);
-        } else {
+        }  else {
             System.err.println("Unknown similarity name: '" + name + "'. Defaulting to BM25.");
             return createSimilarity(SimilarityType.BM25);
         }

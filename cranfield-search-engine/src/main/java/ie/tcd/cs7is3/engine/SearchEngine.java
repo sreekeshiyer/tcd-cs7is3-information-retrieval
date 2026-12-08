@@ -31,14 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Core Search Engine implementation using Apache Lucene.
- * Handles:
- * 1. Document indexing (storing and tokenizing Cranfield abstracts).
- * 2. Query execution with single-field and multi-field weighted scoring.
- * 3. TREC run file generation for trec_eval scoring.
- * 4. Interactive querying for live demonstration.
- */
+// Main searchengine class
 public class SearchEngine implements AutoCloseable {
 
     private final Analyzer analyzer;
@@ -52,9 +45,7 @@ public class SearchEngine implements AutoCloseable {
     private Map<String, Float> fieldBoosts;
     private String[] searchFields;
 
-    /**
-     * Initializes the search engine with an in-memory directory (ideal for rapid batch evaluations).
-     */
+    //Initializes the search engine with an in-memory directory (ideal for rapid batch evaluations).
     public SearchEngine(Analyzer analyzer, Similarity similarity) {
         this.analyzer = analyzer;
         this.similarity = similarity;
@@ -73,12 +64,9 @@ public class SearchEngine implements AutoCloseable {
     }
 
     private void configureDefaultMultiFieldBoosts() {
-        // Only search Title and Words. We deliberately EXCLUDE Author because Cranfield queries
-        // are scientific aerodynamics questions with no author terms; including Author causes
-        // common query words (e.g., "speed", "flow", "young") to match author surnames.
+        // prioritizing title and words
         this.searchFields = new String[]{"title", "words"};
         this.fieldBoosts = new HashMap<>();
-        // Balanced boost: moderate 1.5x boost to title for topical emphasis without overpowering the abstract
         this.fieldBoosts.put("title", 1.5f);
         this.fieldBoosts.put("words", 1.0f);
     }
@@ -93,9 +81,7 @@ public class SearchEngine implements AutoCloseable {
         this.fieldBoosts.put("author", authorBoost);
     }
 
-    /**
-     * Builds the Lucene index from a list of Cranfield documents.
-     */
+    //Builds the Lucene index from a list of Cranfield documents.
     public void buildIndex(List<CranfieldDocument> documents) throws IOException {
         IndexWriterConfig config = new IndexWriterConfig(analyzer);
         config.setSimilarity(similarity);
@@ -131,9 +117,32 @@ public class SearchEngine implements AutoCloseable {
         this.indexSearcher.setSimilarity(similarity);
     }
 
-    /**
-     * Parses a query string into a Lucene Query object.
-     */
+    // load an index that exists, or else build a fresh index
+    public void loadIndex(List<CranfieldDocument> documents) throws IOException {
+
+        long startTime = System.currentTimeMillis();
+
+        if (!DirectoryReader.indexExists(directory)) {
+            buildIndex(documents); // Build once if index doesn't exist on disk
+
+            long elapsed = System.currentTimeMillis() - startTime;
+            System.out.printf("\n[Index] Built new index (%d docs) in %d ms%n", documents.size(), elapsed);
+        } else {
+            // Reuse existing disk index without re-indexing
+            if (directoryReader != null) directoryReader.close();
+            this.directoryReader = DirectoryReader.open(directory);
+            this.indexSearcher = new IndexSearcher(directoryReader);
+            this.indexSearcher.setSimilarity(similarity);
+
+            long elapsed = System.currentTimeMillis() - startTime;
+            System.out.printf("\n[Index] Read (%d docs) from index in %d ms%n", documents.size(), elapsed);
+        }
+
+
+    }
+
+    //Parses a query string into a Lucene Query object.
+
     public Query parseQuery(String queryText) throws ParseException {
         if (useMultiField) {
             MultiFieldQueryParser multiParser = new MultiFieldQueryParser(searchFields, analyzer, fieldBoosts);
@@ -149,12 +158,6 @@ public class SearchEngine implements AutoCloseable {
     /**
      * Executes all Cranfield queries and writes results in standard TREC run format:
      *   <query_id> Q0 <doc_id> <rank> <score> <run_tag>
-     *
-     * @param queries List of queries to execute
-     * @param outputFile Path to output run file
-     * @param runTag System run identifier (e.g., BM25_ENGLISH_BOOSTED)
-     * @param maxHits Maximum documents to retrieve per query (typically 1000 for TREC recall)
-     * @throws IOException If writing fails
      */
     public int executeBatchQueries(List<CranfieldQuery> queries, String outputFile, String runTag, int maxHits) throws IOException {
         if (indexSearcher == null) {
@@ -182,7 +185,7 @@ public class SearchEngine implements AutoCloseable {
                         Document doc = indexSearcher.storedFields().document(hit.doc);
                         String docId = doc.get("id");
 
-                        // TREC format: <qid> Q0 <doc_id> <rank> <score> <run_tag>
+                        // TREC format: <qid> Q0 <doc_id> <rank> <score> <tag>
                         writer.write(String.format("%s Q0 %s %d %.6f %s\n",
                                 q.getId(), docId, (rank + 1), hit.score, runTag));
                         linesWritten++;

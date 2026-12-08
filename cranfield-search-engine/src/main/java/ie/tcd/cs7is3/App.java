@@ -15,12 +15,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Scanner;
 
-/**
- * Main application entry point for the CS7IS3 Cranfield Search Engine.
- * 
- * Supports both interactive CLI mode (for classroom demonstration)
- * and batch execution mode (for automated TREC run generation).
- */
+// entry point
 public class App {
 
     private static final String DEFAULT_DATA_DIR = "data/cran";
@@ -52,13 +47,6 @@ public class App {
                     runBatchPipeline(dataDir, resultsDir);
                     break;
 
-                case "--convert-qrels":
-                case "-c":
-                    String inputQrels = args.length > 1 ? args[1] : locateDataDirectory() + "/cranqrel";
-                    String outputQrels = args.length > 2 ? args[2] : "data/QRelsCorrectedforTRECeval";
-                    convertQrels(inputQrels, outputQrels);
-                    break;
-
                 case "--search":
                 case "-s":
                     String analyzerName = args.length > 1 ? args[1] : "english";
@@ -86,9 +74,8 @@ public class App {
         while (true) {
             System.out.println("\nSelect an action:");
             System.out.println("  [1] Run All Experiments (Generates 7 TREC run files for trec_eval)");
-            System.out.println("  [2] Convert cranqrel to TREC format (QRelsCorrectedforTRECeval)");
-            System.out.println("  [3] Interactive Search Engine Demo (Search queries live)");
-            System.out.println("  [4] Run Single Experiment with Custom Settings");
+            System.out.println("  [2] Interactive Search Engine Demo (Search queries live)");
+            System.out.println("  [3] Run Single Experiment with Custom Settings");
             System.out.println("  [0] Exit");
             System.out.print("\nEnter choice (0-4): ");
 
@@ -102,16 +89,9 @@ public class App {
                     }
                     break;
                 case "2":
-                    try {
-                        convertQrels(dataDir + "/cranqrel", "data/QRelsCorrectedforTRECeval");
-                    } catch (Exception e) {
-                        System.err.println("Failed to convert qrels: " + e.getMessage());
-                    }
-                    break;
-                case "3":
                     interactiveSearchSetup(scanner, dataDir);
                     break;
-                case "4":
+                case "3":
                     runCustomExperiment(scanner, dataDir);
                     break;
                 case "0":
@@ -128,7 +108,6 @@ public class App {
     private static void runBatchPipeline(String dataDir, String resultsDir) throws IOException {
         String docsPath = locateDocFile(dataDir);
         String queriesPath = dataDir + "/cran.qry";
-        String qrelsPath = dataDir + "/cranqrel";
 
         if (!new File(docsPath).exists()) {
             System.err.println("Error: Document file not found at " + docsPath);
@@ -153,17 +132,6 @@ public class App {
         }
 
         ExperimentRunner.runAll(documents, queries, resultsDir);
-    }
-
-    private static void convertQrels(String inputQrels, String outputQrels) throws IOException {
-        File infile = new File(inputQrels);
-        if (!infile.exists()) {
-            System.err.println("Error: Input qrels not found at: " + inputQrels);
-            return;
-        }
-        System.out.println("Converting " + inputQrels + " -> " + outputQrels + " ...");
-        int count = CranfieldParser.convertQrelsToTrec(inputQrels, outputQrels, true);
-        System.out.printf("Success! Wrote %d relevance records to %s\n", count, outputQrels);
     }
 
     private static void interactiveSearchSetup(Scanner scanner, String dataDir) {
@@ -202,12 +170,13 @@ public class App {
 
         try (SearchEngine engine = new SearchEngine(analyzer, similarity)) {
             engine.setUseMultiField(multiField);
-            engine.buildIndex(documents);
+            engine.loadIndex(documents);
 
             System.out.printf("\nSearch Engine Ready! (Analyzer: %s | Similarity: %s | MultiField: %b)\n",
                     analyzerName, simName, multiField);
             System.out.println("Type your search query below (or ':q' to return to menu):");
 
+            @SuppressWarnings("resource")
             Scanner scanner = new Scanner(System.in);
             while (true) {
                 System.out.print("\nSearch Query >>> ");
@@ -217,7 +186,7 @@ public class App {
                 }
                 if (query.isEmpty()) continue;
 
-                engine.searchInteractive(query, 5);
+                engine.searchInteractive(query, 10);
             }
         }
     }
@@ -247,7 +216,7 @@ public class App {
             try (SearchEngine engine = new SearchEngine(analyzer, similarity)) {
                 engine.setUseMultiField(multiField);
                 System.out.println("Building index and executing 225 queries...");
-                engine.buildIndex(docs);
+                engine.loadIndex(docs);
                 engine.executeBatchQueries(queries, outPath, "CUSTOM_RUN", 1000);
             }
             System.out.println("Run complete! Results saved to: " + outPath);

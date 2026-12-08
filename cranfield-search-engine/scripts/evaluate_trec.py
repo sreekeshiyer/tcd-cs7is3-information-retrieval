@@ -127,7 +127,7 @@ def print_results_table(results):
 
     def format_row(values):
         return " | ".join(
-            str(value).ljust(width)
+            str(value).rjust(width)
             for value, width in zip(values, widths)
         )
 
@@ -176,7 +176,7 @@ def main():
         return
 
     print("=========================================================================================")
-    print("                        CRANFIELD RETRIEVAL BENCHMARK EVALUATION                        ")
+    print("                        CRANFIELD  EVALUATION                                            ")
     print(f" Qrels: {os.path.basename(qrels_path)} | Evaluating {len(run_files) } experimental runs")
     print("=========================================================================================\n")
 

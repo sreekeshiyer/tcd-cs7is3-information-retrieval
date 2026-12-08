@@ -1,10 +1,9 @@
 package ie.tcd.cs7is3.model;
 
 /**
- * Represents an information request (query) from the cran.qry file.
- * The Cranfield queries are tagged with:
- * - .I: Query ID (1 to 225)
- * - .W: Natural language query text
+ * Each Query from the cran.qry file.
+ * Cranfield query tags:
+ * - .I: Query ID (1 to 225) .W: Natural language query text
  */
 public class CranfieldQuery {
     private String id;

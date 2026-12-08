@@ -7,19 +7,16 @@ import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.search.similarities.Similarity;
 
 import java.io.File;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Automates the execution of the entire experimental benchmark matrix.
- * Compares:
- * 1. Analyzers: Standard, English (Porter), Whitespace, Custom (KStem + domain stopwords).
- * 2. Scoring Models: Classic VSM (TF-IDF), BM25, LM Dirichlet.
- * 3. Retrieval Strategies: Single-field vs Multi-field with Title boosting.
- */
-public class ExperimentRunner {
 
+// Execution of the entire experimental benchmark matrix.
+public class ExperimentRunner {
+    
     public static class ExperimentConfig {
         public final String name;
         public final AnalyzerFactory.AnalyzerType analyzerType;
@@ -127,9 +124,12 @@ public class ExperimentRunner {
             Similarity similarity = SimilarityFactory.createSimilarity(config.similarityType);
 
             int linesWritten = 0;
+
+            // Path indexPath = Paths.get("index", config.name);
+            //pass indexPath to SearchEngine and it works with an index on disk instead of in-memory
             try (SearchEngine engine = new SearchEngine(analyzer, similarity)) {
                 engine.setUseMultiField(config.useMultiField);
-                engine.buildIndex(documents);
+                engine.loadIndex(documents);
                 linesWritten = engine.executeBatchQueries(queries, config.outputFile, config.name, 1000);
             }
 
